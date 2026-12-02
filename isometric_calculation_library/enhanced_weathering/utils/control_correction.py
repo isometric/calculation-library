@@ -45,6 +45,9 @@ from isometric_calculation_library.utils import lazy_types
 from isometric_calculation_library.utils.elements import ElementSymbol
 from isometric_calculation_library.utils.types import Np1DArray, Np2DArray
 
+# The library is published, so its import paths are public API. `__all__` marks the significance
+# test imports as re-exports of this module for Ruff and type checkers
+# ast-grep-ignore: no-all-definition
 __all__ = [
     "ControlCorrectionDeltaResult",
     "ControlCorrectionStockDeltaResult",

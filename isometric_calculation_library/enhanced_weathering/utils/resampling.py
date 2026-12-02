@@ -243,7 +243,8 @@ def _aligned_length(values: Mapping[str, Np1DArray[np.floating]], event: str) ->
         raise ValueError(
             f"Columns within the {event} must be aligned, got lengths {sorted(lengths)!r}.",
         )
-    return next(iter(lengths))
+    (length,) = lengths
+    return length
 
 
 def _means_by_column(

@@ -21,6 +21,9 @@ import statsmodels
 import statsmodels.formula.api as statsmodels_formula_api
 import xarray
 
+# This module exists to re-export the dependencies, and `__all__` is what marks an import as a
+# re-export for Ruff and type checkers
+# ast-grep-ignore: no-all-definition
 __all__ = [
     "geopandas",
     "numpy",

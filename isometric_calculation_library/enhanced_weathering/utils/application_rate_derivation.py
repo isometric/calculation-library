@@ -128,7 +128,8 @@ def pool_cations_as_charge_equivalents(
             "aligned so that element i of each array refers to the same sample.",
         )
 
-    total_eq_per_kg = np.zeros(next(iter(lengths)))
+    (length,) = lengths
+    total_eq_per_kg = np.zeros(length)
     for cation, values in concentrations_mg_kg.items():
         # mg/kg -> kg of cation per kg of soil, then to equivalents of charge.
         cation_kg_per_kg = np.asarray(values, dtype=float) / 1e6

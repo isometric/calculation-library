@@ -1,6 +1,6 @@
 [project]
 name = "isometric-calculation-library"
-version = "0.57.10"
+version = "0.57.11"
 readme = "README.public.md"
 requires-python = ">=3.13"
 license = "PolyForm-Noncommercial-1.0.0"
@@ -24,14 +24,18 @@ dependencies = [
 dev = [
   "gitpython==3.2.1",
   "markdown-it-py==4.3.0",
-  "molmass==2026.11.1",
-  "more-itertools==11.2.1",
   "pandas-stubs==3.1.0.261029",
-  "pytest==9.2.0",
   "ruff==0.17.6",
   "scipy-stubs==1.18.1.1",
-  "tomlkit==0.15.2",
-  "typer==0.29.2",
+  "tomlkit==0.15.3",
+  "typer==0.29.3",
+  { include-group = "test" },
+]
+# What the tests of the published modules import, besides the library. `just test_on_python` installs it.
+test = [
+  "molmass==2026.11.1",
+  "more-itertools==11.2.1",
+  "pytest==9.2.0",
 ]
 
 [build-system]
@@ -40,7 +44,8 @@ build-backend = "uv_build"
 
 [tool.pyrefly]
 infer-with-first-use = false
-python-interpreter-path = ".venv/bin/python"
+# The lowest Python that requires-python allows, which library users may run
+python-version = "3.13"
 search-path = [".", "isometric_calculation_library/hidden/scripts/version"]
 
 [tool.pyrefly.errors]
@@ -48,6 +53,9 @@ missing-override-decorator = "error"
 missing-super-call = "error"
 
 [tool.pytest]
+addopts = ["--disable-plugin-autoload"]
+faulthandler_exit_on_timeout = true
+faulthandler_timeout = 300
 filterwarnings = [
   "error",
   # The significance tests run scipy's t-test, Shapiro-Wilk and Wilcoxon tests on synthetic
@@ -70,12 +78,10 @@ notice-rgx = '# Copyright \(c\) 2026 Isometric HQ Ltd\n# Licensed under PolyForm
 [tool.ruff.lint.flake8-tidy-imports.extend-banned-api]
 "molmass".msg = "molmass is a test-only dependency. Element data is inlined in elements.py and tested against molmass."
 
-[tool.uv]
-exclude-newer = "3 days" # prevent installing packages uploaded in the last 3 days (supply chain protection)
-
 [tool.uv.build-backend]
 module-root = ""
-# (1) Keep this in sync with .github/paths/calculation-library-package-scope.env
+# (1) .github/paths/calculation-library-package-scope.env repeats this filter as regexes, which
+# hidden/scripts/version/__tests__/test_package_scope.py checks against the sdist.
 # (2) Exclude patterns are unanchored by default, so they need a leading "/" to
 # match only the project root; include patterns are already root-anchored,
 # so a leading "/" there breaks the match.
