@@ -1,6 +1,6 @@
 [project]
 name = "isometric-calculation-library"
-version = "0.57.11"
+version = "0.57.12"
 readme = "README.public.md"
 requires-python = ">=3.13"
 license = "PolyForm-Noncommercial-1.0.0"
@@ -9,7 +9,7 @@ dependencies = [
   "affine==3.0.1",
   "geopandas==1.2.0",
   "numpy==2.5.5",
-  "pandas==3.1.1",
+  "pandas==3.1.2",
   "pydantic==2.14.4",
   "pyproj==3.8.0",
   "rasterio==1.5.2",
@@ -22,9 +22,11 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+  "ast-grep-cli==0.51.3",
   "gitpython==3.2.1",
   "markdown-it-py==4.3.0",
   "pandas-stubs==3.1.0.261029",
+  "pyrefly==1.5.0",
   "ruff==0.17.6",
   "scipy-stubs==1.18.1.1",
   "tomlkit==0.15.3",
@@ -43,14 +45,10 @@ requires = ["uv_build"]
 build-backend = "uv_build"
 
 [tool.pyrefly]
-infer-with-first-use = false
+extends = "../../pyrefly-base.toml"
 # The lowest Python that requires-python allows, which library users may run
 python-version = "3.13"
 search-path = [".", "isometric_calculation_library/hidden/scripts/version"]
-
-[tool.pyrefly.errors]
-missing-override-decorator = "error"
-missing-super-call = "error"
 
 [tool.pytest]
 addopts = ["--disable-plugin-autoload"]
