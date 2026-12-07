@@ -1,13 +1,13 @@
 [project]
 name = "isometric-calculation-library"
-version = "0.57.12"
+version = "0.57.13"
 readme = "README.public.md"
 requires-python = ">=3.13"
 license = "PolyForm-Noncommercial-1.0.0"
 license-files = ["LICENSE"]
 dependencies = [
   "affine==3.0.1",
-  "geopandas==1.2.0",
+  "geopandas==1.2.1",
   "numpy==2.5.5",
   "pandas==3.1.2",
   "pydantic==2.14.4",
@@ -26,7 +26,7 @@ dev = [
   "gitpython==3.2.1",
   "markdown-it-py==4.3.0",
   "pandas-stubs==3.1.0.261029",
-  "pyrefly==1.5.0",
+  "pyrefly==1.5.1",
   "ruff==0.17.6",
   "scipy-stubs==1.18.1.1",
   "tomlkit==0.15.3",
