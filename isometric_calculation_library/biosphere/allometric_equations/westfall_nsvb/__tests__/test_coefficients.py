@@ -29,12 +29,18 @@ NOBLE_FIR = 22
 UTAH_JUNIPER = 65
 SPRUCE_PINE = 115
 
+_LB_PER_INCH_TO_TONNES_PER_CM = (0.45359237 / 1000) / 2.54
+
 NATIONAL_SIGMA = {
-    "wood_bark": 10.3845477850393,
-    "foliage": 1.16555203273024,
-    "agb": 10.7568718776936,
+    "wood_bark": 10.3845477850393 * _LB_PER_INCH_TO_TONNES_PER_CM,
+    "foliage": 1.16555203273024 * _LB_PER_INCH_TO_TONNES_PER_CM,
+    "agb": 10.7568718776936 * _LB_PER_INCH_TO_TONNES_PER_CM,
 }
-"""National Sigma per component (table S12), used where a species' own fit has none."""
+"""National Sigma per component (table S12), used where a species' own fit has none.
+
+The literals are the published pounds per inch of diameter; the package converts them to tonnes
+per centimetre on load, so the expectations are converted here to match.
+"""
 
 
 # --- coefficient selection ---
@@ -72,11 +78,6 @@ def test_species_without_a_fit_falls_back_to_its_jenkins_group() -> None:
     assert_allclose(model.foliage.a, 1.166751267, rtol=1e-12)
 
 
-def test_woodland_species_has_no_above_ground_fit() -> None:
-    with pytest.raises(KeyError, match="woodland group"):
-        get_nsvb_model(UTAH_JUNIPER)
-
-
 def test_components_are_looked_up_independently() -> None:
     """NSVB fits Douglas-fir wood and bark with Eq 1 but its foliage with Eq 2."""
     model = get_nsvb_model(DOUGLAS_FIR)
@@ -85,17 +86,26 @@ def test_components_are_looked_up_independently() -> None:
     assert model.foliage.model is NsvbModelForm.SEGMENTED
 
 
+def test_woodland_species_has_no_above_ground_fit() -> None:
+    with pytest.raises(KeyError, match="woodland group"):
+        get_nsvb_model(UTAH_JUNIPER)
+
+
 def test_single_tree_species_falls_back_to_the_national_sigma() -> None:
     """NSVB publishes Sigma as infinite for species fitted on one felled tree.
 
-    Spruce pine is one of those for all three components. Propagating the published value
-    would make every downstream standard error infinite, so the national Sigma is used.
+    Spruce pine is one of those. Propagating the published value would make every downstream
+    standard error infinite, so the national Sigma is used.
     """
     model = get_nsvb_model(SPRUCE_PINE)
 
-    assert_allclose(model.wood_bark.sigma, NATIONAL_SIGMA["wood_bark"], rtol=1e-12)
-    assert_allclose(model.foliage.sigma, NATIONAL_SIGMA["foliage"], rtol=1e-12)
-    assert_allclose(model.agb_sigma, NATIONAL_SIGMA["agb"], rtol=1e-12)
+    assert_allclose(
+        model.wood_bark.residual_sd_tonnes_per_cm,
+        NATIONAL_SIGMA["wood_bark"],
+        rtol=1e-12,
+    )
+    assert_allclose(model.foliage.residual_sd_tonnes_per_cm, NATIONAL_SIGMA["foliage"], rtol=1e-12)
+    assert_allclose(model.agb_residual_sd_tonnes_per_cm, NATIONAL_SIGMA["agb"], rtol=1e-12)
     assert np.all(np.isfinite(model.agb_residual_sd_tonnes(np.array([30.0]))))
 
 

@@ -44,7 +44,12 @@ A_5, B_5, C_5 = 0.772534536, 2.184545296, 0.575832011
 
 
 def component(model: NsvbModelForm, **kwargs: float) -> NsvbComponentModel:
-    defaults: dict[str, float] = {"a": 1.0, "b": 2.0, "c": 0.5, "sigma": 1.0}
+    defaults: dict[str, float] = {
+        "a": 1.0,
+        "b": 2.0,
+        "c": 0.5,
+        "residual_sd_tonnes_per_cm": 1.0,
+    }
     return NsvbComponentModel(
         model=model,
         coefficient_level=NsvbCoefficientLevel.SPECIES,
@@ -217,16 +222,13 @@ def test_biomass_increases_with_size() -> None:
 
 
 def test_residual_sd_is_proportional_to_diameter() -> None:
-    """NSVB fits with 1/D² weights, so Sigma is a residual SD per inch of diameter."""
-    model = component(NsvbModelForm.SCHUMACHER_HALL, sigma=10.384548)
+    """NSVB fits with 1/D² weights, so the residual SD is per unit of diameter."""
+    per_cm = 0.001
+    model = component(NsvbModelForm.SCHUMACHER_HALL, residual_sd_tonnes_per_cm=per_cm)
 
     result = model.residual_sd_tonnes(np.array([25.4, 50.8]))
 
-    assert_allclose(
-        result,
-        [10.384548 * 10.0 * TONNES_PER_POUND, 10.384548 * 20.0 * TONNES_PER_POUND],
-        rtol=1e-12,
-    )
+    assert_allclose(result, [per_cm * 25.4, per_cm * 50.8], rtol=1e-12)
 
 
 def test_agb_residual_sd_uses_the_summed_component_statistic() -> None:
@@ -236,7 +238,7 @@ def test_agb_residual_sd_uses_the_summed_component_statistic() -> None:
 
     result = model.agb_residual_sd_tonnes(dbh)
 
-    assert_allclose(result, model.agb_sigma * (30.0 / CM_PER_INCH) * TONNES_PER_POUND, rtol=1e-12)
+    assert_allclose(result, model.agb_residual_sd_tonnes_per_cm * 30.0, rtol=1e-12)
     combined = np.hypot(
         model.wood_bark.residual_sd_tonnes(dbh),
         model.foliage.residual_sd_tonnes(dbh),
@@ -245,9 +247,22 @@ def test_agb_residual_sd_uses_the_summed_component_statistic() -> None:
 
 
 def test_species_sigma_is_preferred_over_national() -> None:
-    """Table S13 gives shortleaf pine its own Sigma; noble fir is unmodelled and falls to S12."""
-    assert_allclose(get_nsvb_model(SHORTLEAF_PINE).agb_sigma, 9.20234009308803, rtol=1e-12)
-    assert_allclose(get_nsvb_model(NOBLE_FIR).agb_sigma, 10.7568718776936, rtol=1e-12)
+    """Table S13 gives shortleaf pine its own Sigma; noble fir is unmodelled and falls to S12.
+
+    The literals are the published pounds per inch; the package exposes tonnes per centimetre.
+    """
+    lb_per_inch_to_tonnes_per_cm = TONNES_PER_POUND / CM_PER_INCH
+
+    assert_allclose(
+        get_nsvb_model(SHORTLEAF_PINE).agb_residual_sd_tonnes_per_cm,
+        9.20234009308803 * lb_per_inch_to_tonnes_per_cm,
+        rtol=1e-12,
+    )
+    assert_allclose(
+        get_nsvb_model(NOBLE_FIR).agb_residual_sd_tonnes_per_cm,
+        10.7568718776936 * lb_per_inch_to_tonnes_per_cm,
+        rtol=1e-12,
+    )
 
 
 # --- NsvbModel.compute_agb_tonnes_with_error ---

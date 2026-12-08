@@ -10,6 +10,12 @@ from typing import NamedTuple
 import numpy as np
 import pandas as pd
 
+from isometric_calculation_library.biosphere.allometric_equations.westfall_nsvb.fit_statistics import (
+    AGB_COMPONENT,
+    FOLIAGE_COMPONENT,
+    WOOD_BARK_COMPONENT,
+    get_fit_statistics,
+)
 from isometric_calculation_library.biosphere.allometric_equations.westfall_nsvb.models import (
     DEFAULT_STAND_ORIGIN,
     NsvbCoefficientLevel,
@@ -30,35 +36,6 @@ from isometric_calculation_library.utils import lazy_types
 
 _WOODLAND_JENKINS_SPECIES_GROUP_CODE = 10
 """Jenkins group of woodland junipers and pinyons, which NSVB models outside this framework."""
-
-_WOOD_BARK_COMPONENT = "TT_WDBK_DW_ADJ"
-_FOLIAGE_COMPONENT = "FOL_DW"
-_AGB_COMPONENT = "TT_DW_ADJ"
-
-
-def _sigma(component: str, species_code: int) -> float:
-    """Residual spread for a component, per species where NSVB reports it, else national.
-
-    Species represented by a single felled tree have no residual degrees of freedom, so
-    NSVB publishes an infinite Sigma for them. Those fall back to the national value too,
-    which carries no information about the species but at least keeps the propagated
-    uncertainty finite.
-
-    Raises:
-        KeyError: If the packaged fit statistics carry no national row for the component,
-            which would leave the fallback with nothing to return.
-    """
-    stats = load_table("fit_statistics")
-    stats = stats[stats["component"] == component]
-    per_species = stats[stats["spcd"] == species_code]
-    if not per_species.empty:
-        value = float(per_species.iloc[0]["sigma"])
-        if np.isfinite(value):
-            return value
-    national = stats[stats["spcd"].isna()]
-    if national.empty:
-        raise KeyError(f"No national NSVB Sigma for component {component} (table S12).")
-    return float(national.iloc[0]["sigma"])
 
 
 class _SelectedCoefficients(NamedTuple):
@@ -114,7 +91,8 @@ def _component_model(
     division: str | None,
     stand_origin: StandOrigin,
 ) -> NsvbComponentModel:
-    sigma = _sigma(component, species.species_code)
+    fit = get_fit_statistics(component, species.species_code)
+    residual_sd_tonnes_per_cm = fit.residual_sd_tonnes_per_cm
     selected = _select_coefficients(table, species.species_code, division, stand_origin)
 
     if selected is None:
@@ -134,10 +112,11 @@ def _component_model(
             a=float(row["a"]),
             b=float(row["b"]),
             c=float(row["c"]),
-            sigma=sigma,
+            residual_sd_tonnes_per_cm=residual_sd_tonnes_per_cm,
             coefficient_level=NsvbCoefficientLevel.JENKINS_GROUP,
             wood_specific_gravity=species.wood_specific_gravity,
             segment_break_in=segment_break_diameter_in(species.species_code),
+            sd_pe_pct=fit.sd_pe_pct,
         )
 
     row, level = selected
@@ -151,13 +130,14 @@ def _component_model(
         a=float(row["a"]),
         b=float(row["b"]),
         c=float(row["c"]),
-        sigma=sigma,
+        residual_sd_tonnes_per_cm=residual_sd_tonnes_per_cm,
         coefficient_level=level,
         a1=optional("a1"),
         b1=optional("b1"),
         c1=optional("c1"),
         wood_specific_gravity=species.wood_specific_gravity,
         segment_break_in=segment_break_diameter_in(species.species_code),
+        sd_pe_pct=fit.sd_pe_pct,
     )
 
 
@@ -185,19 +165,22 @@ def get_nsvb_model(
             species-level nor Jenkins-group coefficients.
     """
     species = get_species(species_code)
+    # The foliage-inclusive total, matching what compute_agb_tonnes returns.
+    agb_fit = get_fit_statistics(AGB_COMPONENT, species_code)
     return NsvbModel(
         species_code=species_code,
         wood_bark=_component_model(
             "total_biomass",
-            _WOOD_BARK_COMPONENT,
+            WOOD_BARK_COMPONENT,
             species,
             division,
             stand_origin,
         ),
-        foliage=_component_model("foliage", _FOLIAGE_COMPONENT, species, division, stand_origin),
-        agb_sigma=_sigma(_AGB_COMPONENT, species_code),
+        foliage=_component_model("foliage", FOLIAGE_COMPONENT, species, division, stand_origin),
+        agb_residual_sd_tonnes_per_cm=agb_fit.residual_sd_tonnes_per_cm,
         division=division,
         stand_origin=stand_origin,
+        agb_sd_pe_pct=agb_fit.sd_pe_pct,
     )
 
 

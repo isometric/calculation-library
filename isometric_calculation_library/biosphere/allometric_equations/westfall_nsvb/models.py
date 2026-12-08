@@ -9,9 +9,14 @@ Two components are covered, each with its own coefficient table:
 * total above-ground wood and bark, excluding foliage (``TT_WDBK_DW_ADJ``, table S8)
 * foliage (``FOL_DW``, table S9)
 
-Their sum is total above-ground biomass (``TT_DW_ADJ``), which NSVB reports fit statistics
-for separately - so AGB uncertainty uses that component's own residual spread rather than
-combining the two.
+Their sum is total above-ground biomass (``TT_DW_ADJ``), which is what the protocol counts, and
+what :meth:`NsvbModel.compute_agb_tonnes` returns. NSVB reports fit statistics for the sum
+separately, so AGB uncertainty uses that component's own residual spread rather than combining
+the two - which would need an assumption about how their residuals correlate.
+
+Foliage is not optional, since the protocol requires that foliage is included in AGB
+quantification. ``compute_wood_bark_tonnes`` remains available for a caller who needs the
+component in isolation.
 
 The published equations are in imperial units - diameter in inches, height in feet, dry
 weight in pounds - and the coefficients are only valid there. The interface here is metric
@@ -24,12 +29,13 @@ from typing import ClassVar
 
 import numpy as np
 
+from isometric_calculation_library.biosphere.allometric_equations.westfall_nsvb.units import (
+    CM_PER_INCH,
+    METRES_PER_FOOT,
+    TONNES_PER_POUND,
+)
 from isometric_calculation_library.biosphere.utils.clipped_normal import clipped_normal
 from isometric_calculation_library.utils.types import Np1DArray
-
-_CM_PER_INCH = 2.54
-_METRES_PER_FOOT = 0.3048
-_TONNES_PER_POUND = 0.45359237 / 1000
 
 _SOFTWOOD_SPECIES_CODE_MAX = 300
 """FIA species codes below this are softwoods; at or above it, hardwoods."""
@@ -118,12 +124,13 @@ class NsvbComponentModel:
     a: float
     b: float
     c: float
-    sigma: float
-    """Diameter-weighted residual standard deviation (table S12/S13 ``Sigma``).
+    residual_sd_tonnes_per_cm: float
+    """Diameter-weighted residual standard deviation, in tonnes per centimetre of diameter.
 
-    NSVB fits by weighted least squares with 1/D² weights, so residual variance is
-    proportional to D² and ``Sigma`` is the residual SD per inch of diameter: a tree of
-    diameter D inches has residual SD ``sigma * D`` pounds.
+    Published as ``Sigma`` in pounds per inch (tables S12/S13) and converted on load by
+    :mod:`.fit_statistics`. NSVB fits by weighted least squares with 1/D² weights, so residual
+    variance is proportional to D² and a tree of diameter D has residual SD
+    ``residual_sd_tonnes_per_cm * D``.
     """
     coefficient_level: NsvbCoefficientLevel
     a1: float | None = None
@@ -133,6 +140,12 @@ class NsvbComponentModel:
     """Green-volume dry-weight wood specific gravity (``WDSG``), used only by model 5."""
     segment_break_in: float = _SOFTWOOD_SEGMENT_BREAK_IN
     """Segmentation point k, used only by model 2."""
+    sd_pe_pct: float | None = None
+    """Prediction-error SD as a percentage of predicted biomass (table S12/S13 ``SD(PE%)``).
+
+    Set by :func:`.coefficients.get_nsvb_model`, and needed only by
+    :meth:`capped_residual_sd_tonnes`.
+    """
 
     def compute_biomass_pounds(
         self,
@@ -190,12 +203,39 @@ class NsvbComponentModel:
         height_m: Np1DArray[np.floating],
     ) -> Np1DArray[np.floating]:
         """Component dry weight in tonnes, from diameter in cm and height in m."""
-        pounds = self.compute_biomass_pounds(dbh_cm / _CM_PER_INCH, height_m / _METRES_PER_FOOT)
-        return pounds * _TONNES_PER_POUND
+        pounds = self.compute_biomass_pounds(dbh_cm / CM_PER_INCH, height_m / METRES_PER_FOOT)
+        return pounds * TONNES_PER_POUND
 
     def residual_sd_tonnes(self, dbh_cm: Np1DArray[np.floating]) -> Np1DArray[np.floating]:
         """Per-tree residual standard deviation in tonnes, which scales with diameter."""
-        return self.sigma * (dbh_cm / _CM_PER_INCH) * _TONNES_PER_POUND
+        return self.residual_sd_tonnes_per_cm * dbh_cm
+
+    def capped_residual_sd_tonnes(
+        self,
+        dbh_cm: Np1DArray[np.floating],
+        height_m: Np1DArray[np.floating],
+    ) -> Np1DArray[np.floating]:
+        """Residual SD in tonnes, capped at the published proportional prediction error.
+
+        The diameter-scaled term is an absolute spread per centimetre of diameter, fitted on
+        trees far larger than a sapling. Extrapolated well below that range it stops being a
+        plausible error bar: on a 4 cm stem it runs several times the predicted biomass, so a
+        draw from it is dominated by whatever clip the caller applies rather than by the
+        allometry. ``SD(PE%)`` is the same residual spread expressed proportionally, and stays
+        finite and interpretable at any diameter, so taking the smaller of the two keeps the
+        diameter-scaled term where it was fitted and falls back to the proportional form where
+        it was not. Both are published statistics, so no assumption is introduced.
+
+        Raises:
+            ValueError: If ``sd_pe_pct`` is unset or non-finite, leaving nothing to cap against.
+        """
+        # Non-finite as well as None: a blank cell in the published table arrives as ``nan``, which
+        # an ``is None`` check does not catch, and ``np.minimum`` would then propagate it to every
+        # stem without raising - a whole inventory of NaN rather than an error.
+        if self.sd_pe_pct is None or not np.isfinite(self.sd_pe_pct):
+            raise ValueError(self._missing_coefficient_message("sd_pe_pct"))
+        proportional = (self.sd_pe_pct / 100.0) * self.compute_biomass_tonnes(dbh_cm, height_m)
+        return np.minimum(self.residual_sd_tonnes(dbh_cm), proportional)
 
     def _missing_coefficient_message(self, field: str) -> str:
         return f"NSVB model form {self.model} requires {field}, which is not set."
@@ -217,16 +257,19 @@ class NsvbModel:
     """Total above-ground wood and bark, excluding foliage (table S8)."""
     foliage: NsvbComponentModel
     """Foliage (table S9)."""
-    agb_sigma: float
+    agb_residual_sd_tonnes_per_cm: float
     """Diameter-weighted residual SD of total AGB including foliage (``TT_DW_ADJ``).
 
-    Taken from NSVB's own fit statistics for the summed component rather than combined
-    from the two parts, which would need an assumption about their correlation.
+    In tonnes per centimetre of diameter; published as ``Sigma`` in pounds per inch and
+    converted on load. Taken from NSVB's own fit statistics for the summed component rather
+    than combined from the two parts, which would need an assumption about their correlation.
     """
     division: str | None = None
     """FIA ecodivision code (Cleland et al. 2007; Nowacki et al. 2003 for Alaska)."""
     stand_origin: StandOrigin = DEFAULT_STAND_ORIGIN
     """Stand origin the coefficients were selected for, which only slash and loblolly pine use."""
+    agb_sd_pe_pct: float | None = None
+    """Prediction-error SD of total AGB as a percentage of prediction (``TT_DW_ADJ``)."""
 
     def compute_wood_bark_tonnes(
         self,
@@ -262,7 +305,28 @@ class NsvbModel:
         diameter, so unlike Chave 2014 this needs no Monte Carlo linearisation - the
         published statistic is already an additive standard error.
         """
-        return self.agb_sigma * (dbh_cm / _CM_PER_INCH) * _TONNES_PER_POUND
+        return self.agb_residual_sd_tonnes_per_cm * dbh_cm
+
+    def agb_capped_residual_sd_tonnes(
+        self,
+        dbh_cm: Np1DArray[np.floating],
+        height_m: Np1DArray[np.floating],
+    ) -> Np1DArray[np.floating]:
+        """AGB residual SD in tonnes, capped at the published proportional prediction error.
+
+        The AGB counterpart of :meth:`NsvbComponentModel.capped_residual_sd_tonnes`, which
+        documents why the cap is there.
+
+        Raises:
+            ValueError: If ``agb_sd_pe_pct`` is unset or non-finite, leaving nothing to cap
+                against.
+        """
+        if self.agb_sd_pe_pct is None or not np.isfinite(self.agb_sd_pe_pct):
+            raise ValueError(
+                "NsvbModel.agb_capped_residual_sd_tonnes requires a finite agb_sd_pe_pct.",
+            )
+        proportional = (self.agb_sd_pe_pct / 100.0) * self.compute_agb_tonnes(dbh_cm, height_m)
+        return np.minimum(self.agb_residual_sd_tonnes(dbh_cm), proportional)
 
     def compute_agb_tonnes_with_error(
         self,
@@ -272,7 +336,7 @@ class NsvbModel:
     ) -> Np1DArray[np.floating]:
         """AGB with additive heteroscedastic allometric error.
 
-        Draws residuals with standard deviation ``agb_sigma * D``, matching the 1/D²
+        Draws residuals with standard deviation ``agb_residual_sd_tonnes_per_cm * D``, matching the 1/D²
         weights NSVB was fitted with, and clips to ``[0, 2 * AGB]`` per tree. Small trees
         have the largest relative error, so the lower clip binds for them and the result
         is very slightly biased upwards there.
