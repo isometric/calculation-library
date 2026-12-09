@@ -2,6 +2,12 @@
 
 All releases are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/).
 
+## [0.58.5](https://github.com/isometric/calculation-library/releases/tag/v0.58.5)
+
+### Fixed
+
+- A wheel that `uv build --wheel` builds straight from the source tree leaves out the private code, as the release wheel, which `uv build` builds from the sdist, already does
+
 ## [0.58.4](https://github.com/isometric/calculation-library/releases/tag/v0.58.4)
 
 Dependency version update.

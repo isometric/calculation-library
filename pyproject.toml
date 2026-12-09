@@ -1,6 +1,6 @@
 [project]
 name = "isometric-calculation-library"
-version = "0.58.4"
+version = "0.58.5"
 readme = "README.public.md"
 requires-python = ">=3.13"
 license = "PolyForm-Noncommercial-1.0.0"
@@ -93,4 +93,6 @@ notice-rgx = '# Copyright \(c\) 2026 Isometric HQ Ltd\n# Licensed under PolyForm
 # so a leading "/" there breaks the match.
 source-exclude = ["/src/isometric_calculation_library/hidden"]
 source-include = ["CHANGELOG.md"]
-wheel-exclude = ["/src/isometric_calculation_library/hidden"]
+# (3) uv_build 0.13.13 keeps a directory's files in a wheel built straight from the source tree
+# when a wheel-exclude or source-exclude pattern names only the directory, so this one ends in "/**".
+wheel-exclude = ["/src/isometric_calculation_library/hidden/**"]
