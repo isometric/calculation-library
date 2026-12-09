@@ -39,7 +39,8 @@ def test_check_bulk_density_increase_detects_a_clear_increase() -> None:
 
     assert result.status == "significant_increase"
     assert result.test_name == "welch_t_test"
-    assert (result.n_earlier, result.n_later) == (30, 30)
+    assert result.n_earlier == 30
+    assert result.n_later == 30
 
 
 def test_check_bulk_density_increase_ignores_a_decrease() -> None:

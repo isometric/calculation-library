@@ -1,6 +1,6 @@
 [project]
 name = "isometric-calculation-library"
-version = "0.58.1"
+version = "0.58.2"
 readme = "README.public.md"
 requires-python = ">=3.13"
 license = "PolyForm-Noncommercial-1.0.0"
@@ -43,6 +43,13 @@ test = [
 [build-system]
 requires = ["uv_build"]
 build-backend = "uv_build"
+
+[tool.deptry.per_rule_ignores]
+DEP002 = [
+  # rasterio returns `affine.Affine` transforms, which the library composes with `@`. Affine 3
+  # added `@`, and rasterio accepts any affine version.
+  "affine",
+]
 
 [tool.pyrefly]
 extends = "../../pyrefly-base.toml"
