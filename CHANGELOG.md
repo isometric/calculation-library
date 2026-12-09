@@ -2,6 +2,12 @@
 
 All releases are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/).
 
+## [0.58.7](https://github.com/isometric/calculation-library/releases/tag/v0.58.7)
+
+### Changed
+
+- The sdist's `pyproject.toml` sets pytest's `testpaths` to `["tests"]`, so `uv run pytest` collects tests only from `tests/`
+
 ## [0.58.6](https://github.com/isometric/calculation-library/releases/tag/v0.58.6)
 
 ### Changed
