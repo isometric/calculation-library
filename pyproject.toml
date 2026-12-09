@@ -1,6 +1,6 @@
 [project]
 name = "isometric-calculation-library"
-version = "0.58.0"
+version = "0.58.1"
 readme = "README.public.md"
 requires-python = ">=3.13"
 license = "PolyForm-Noncommercial-1.0.0"
@@ -8,6 +8,7 @@ license-files = ["LICENSE"]
 dependencies = [
   "affine==3.0.1",
   "geopandas==1.2.1",
+  "more-itertools==11.2.1",
   "numpy==2.5.5",
   "pandas==3.1.2",
   "pydantic==2.14.4",
@@ -36,7 +37,6 @@ dev = [
 # What the tests of the published modules import, besides the library. `just test_on_python` installs it.
 test = [
   "molmass==2026.11.1",
-  "more-itertools==11.2.1",
   "pytest==9.2.0",
 ]
 
