@@ -2,6 +2,12 @@
 
 All releases are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/).
 
+## [0.58.6](https://github.com/isometric/calculation-library/releases/tag/v0.58.6)
+
+### Changed
+
+- The sdist holds the tests in `tests/` again, so `uv run pytest` runs them from an unpacked sdist or the public repository. The wheel still holds no tests
+
 ## [0.58.5](https://github.com/isometric/calculation-library/releases/tag/v0.58.5)
 
 ### Fixed
