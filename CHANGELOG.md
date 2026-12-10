@@ -2,6 +2,12 @@
 
 All releases are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/).
 
+## [0.58.8](https://github.com/isometric/calculation-library/releases/tag/v0.58.8)
+
+### Removed
+
+- `isometric_calculation_library`: `ModelKey` and `ModelImplementation`, which no module of the library used
+
 ## [0.58.7](https://github.com/isometric/calculation-library/releases/tag/v0.58.7)
 
 ### Changed

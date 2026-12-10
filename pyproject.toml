@@ -1,6 +1,6 @@
 [project]
 name = "isometric-calculation-library"
-version = "0.58.7"
+version = "0.58.8"
 readme = "README.public.md"
 requires-python = ">=3.13"
 license = "PolyForm-Noncommercial-1.0.0"
@@ -26,6 +26,7 @@ dev = [
   "ast-grep-cli==0.51.3",
   "deptry==0.25.1",
   "gitpython==3.2.1",
+  "import-linter==2.17",
   "markdown-it-py==4.3.0",
   "pandas-stubs==3.1.2.261202",
   "pyrefly==1.5.2",
@@ -51,6 +52,24 @@ DEP002 = [
   # added `@`, and rasterio accepts any affine version.
   "affine",
 ]
+
+[tool.importlinter]
+root_packages = ["isometric_calculation_library"]
+
+[[tool.importlinter.contracts]]
+modules = ["isometric_calculation_library.calculations.*"]
+name = "Calculation files are independent of each other"
+type = "independence"
+
+[[tool.importlinter.contracts]]
+forbidden_modules = ["isometric_calculation_library.hidden"]
+name = "Stable code cannot import from hidden"
+source_modules = [
+  # NOTE: Add new top-level submodules here when created (wildcards don't work with nested forbidden modules)
+  "isometric_calculation_library.calculations",
+  "isometric_calculation_library.dependencies",
+]
+type = "forbidden"
 
 [tool.pyrefly]
 extends = "../../pyrefly-base.toml"
