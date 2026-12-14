@@ -1,6 +1,6 @@
 [project]
 name = "isometric-calculation-library"
-version = "0.58.8"
+version = "0.58.9"
 readme = "README.public.md"
 requires-python = ">=3.13"
 license = "PolyForm-Noncommercial-1.0.0"
@@ -73,10 +73,10 @@ type = "forbidden"
 
 [tool.pyrefly]
 extends = "../../pyrefly-base.toml"
-project-includes = ["src", "tests"]
+project-includes = ["src", "tests", "scripts"]
 # The lowest Python that requires-python allows, which library users may run
 python-version = "3.13"
-search-path = ["src", ".", "src/isometric_calculation_library/hidden/scripts/version"]
+search-path = ["src", ".", "scripts/version"]
 
 [tool.pytest]
 addopts = ["--disable-plugin-autoload"]
@@ -107,11 +107,11 @@ notice-rgx = '# Copyright \(c\) 2026 Isometric HQ Ltd\n# Licensed under PolyForm
 
 [tool.uv.build-backend]
 # (1) .github/paths/calculation-library-package-scope.env repeats this filter as regexes, which
-# tests/hidden/scripts/version/test_package_scope.py checks against the sdist.
+# tests/scripts/version/test_package_scope.py checks against the sdist.
 # (2) Exclude patterns are unanchored by default, so they need a leading "/" to
 # match only the project root; include patterns are already root-anchored,
 # so a leading "/" there breaks the match.
-source-exclude = ["/src/isometric_calculation_library/hidden", "/tests/hidden"]
+source-exclude = ["/src/isometric_calculation_library/hidden", "/tests/hidden", "/tests/scripts"]
 source-include = ["CHANGELOG.md", "tests/**"]
 # (3) uv_build 0.13.13 keeps a directory's files in a wheel built straight from the source tree
 # when a wheel-exclude or source-exclude pattern names only the directory, so this one ends in "/**".
