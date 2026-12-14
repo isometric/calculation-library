@@ -1,6 +1,6 @@
 [project]
 name = "isometric-calculation-library"
-version = "0.58.10"
+version = "0.58.11"
 readme = "README.public.md"
 requires-python = ">=3.13"
 license = "PolyForm-Noncommercial-1.0.0"
@@ -29,7 +29,7 @@ dev = [
   "import-linter==2.17",
   "markdown-it-py==4.3.0",
   "pandas-stubs==3.1.2.261202",
-  "pyrefly==1.5.2",
+  "pyrefly==1.5.3",
   "ruff==0.17.6",
   "scipy-stubs==1.18.1.1",
   "tomlkit==0.15.3",
@@ -79,6 +79,9 @@ filterwarnings = [
   "ignore:Precision loss occurred in moment calculation:RuntimeWarning:scipy.stats",
   "ignore:invalid value encountered in scalar divide:RuntimeWarning:scipy.stats",
 ]
+# The scripts in scripts/version run with `uv run --script` and import each other by module name, such as
+# `from version import Version`, so the tests import them the same way
+pythonpath = ["scripts/version"]
 strict = true
 testpaths = ["tests"]
 verbosity_assertions = 2

@@ -2,6 +2,12 @@
 
 All releases are documented here. The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/).
 
+## [0.58.11](https://github.com/isometric/calculation-library/releases/tag/v0.58.11)
+
+### Changed
+
+- Internal changes to build process
+
 ## [0.58.10](https://github.com/isometric/calculation-library/releases/tag/v0.58.10)
 
 ### Changed
