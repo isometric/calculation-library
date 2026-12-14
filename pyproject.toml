@@ -1,6 +1,6 @@
 [project]
 name = "isometric-calculation-library"
-version = "0.58.9"
+version = "0.58.10"
 readme = "README.public.md"
 requires-python = ">=3.13"
 license = "PolyForm-Noncommercial-1.0.0"
@@ -61,16 +61,6 @@ modules = ["isometric_calculation_library.calculations.*"]
 name = "Calculation files are independent of each other"
 type = "independence"
 
-[[tool.importlinter.contracts]]
-forbidden_modules = ["isometric_calculation_library.hidden"]
-name = "Stable code cannot import from hidden"
-source_modules = [
-  # NOTE: Add new top-level submodules here when created (wildcards don't work with nested forbidden modules)
-  "isometric_calculation_library.calculations",
-  "isometric_calculation_library.dependencies",
-]
-type = "forbidden"
-
 [tool.pyrefly]
 extends = "../../pyrefly-base.toml"
 project-includes = ["src", "tests", "scripts"]
@@ -111,8 +101,5 @@ notice-rgx = '# Copyright \(c\) 2026 Isometric HQ Ltd\n# Licensed under PolyForm
 # (2) Exclude patterns are unanchored by default, so they need a leading "/" to
 # match only the project root; include patterns are already root-anchored,
 # so a leading "/" there breaks the match.
-source-exclude = ["/src/isometric_calculation_library/hidden", "/tests/hidden", "/tests/scripts"]
+source-exclude = ["/tests/scripts"]
 source-include = ["CHANGELOG.md", "tests/**"]
-# (3) uv_build 0.13.13 keeps a directory's files in a wheel built straight from the source tree
-# when a wheel-exclude or source-exclude pattern names only the directory, so this one ends in "/**".
-wheel-exclude = ["/src/isometric_calculation_library/hidden/**"]
